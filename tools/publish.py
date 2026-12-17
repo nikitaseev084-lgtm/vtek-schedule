@@ -118,7 +118,7 @@ def main():
         if not token.startswith("github_pat_"):
             sys.exit("Use a fine-grained GitHub personal access token")
         phone = None if args.publish_only else getpass("MAX phone (+7...): ").strip()
-        if phone is not None and not re.fullmatch(r"\\+?[0-9]{7,16}", phone):
+        if phone is not None and not re.fullmatch(r"[+]?[0-9]{7,16}", phone):
             sys.exit("Invalid phone")
         print("AUTO UPDATE STARTED", flush=True)
         while True:

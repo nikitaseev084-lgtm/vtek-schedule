@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>VTEK · Расписание</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f5;font:15px system-ui,sans-serif}main{max-width:520px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom))}h1{font-size:36px;margin:6px 0;letter-spacing:-1.6px}small,.muted{color:#999}header{margin-bottom:26px}.nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}button{font:inherit;color:inherit;background:#171717;border:1px solid #252525;border-radius:12px;cursor:pointer;padding:12px;touch-action:manipulation;transition:transform .15s,background .15s}button:active{transform:scale(.94)}button:focus-visible{outline:2px solid #a3e6bf}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0 24px}.week{text-align:center;color:#888;font-size:12px;padding:8px 0}.day{aspect-ratio:1;padding:0;position:relative;font-variant-numeric:tabular-nums}.day.selected{background:#eee;color:#111}.day.today{border-color:#82d8ac}.dot{position:absolute;bottom:5px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#82d8ac}.selected .dot{background:#32734e}.lesson{background:#111;border:1px solid #272727;border-radius:17px;padding:16px;margin:10px 0;animation:show .2s ease-out}.subject{font-size:17px;font-weight:650;margin:7px 0;overflow-wrap:anywhere}.room{color:#9fe0bb;font-weight:650;text-align:right}.empty{padding:24px 12px;color:#999;text-align:center;border:1px dashed #303030;border-radius:16px}.actions{margin-top:22px}#status{font-size:12px;color:#aaa;margin:12px 0}h2{font-size:19px;margin:0} @keyframes show{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f5;font:15px system-ui,sans-serif}main{max-width:520px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom))}h1{font-size:36px;margin:6px 0;letter-spacing:-1.6px}small,.muted{color:#999}header{margin-bottom:26px}.nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}button{font:inherit;color:inherit;background:#171717;border:1px solid #252525;border-radius:12px;cursor:pointer;padding:12px;touch-action:manipulation;transition:transform .15s,background .15s}button:active{transform:scale(.94)}button:focus-visible{outline:2px solid #a3e6bf}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0 24px}.week{text-align:center;color:#888;font-size:12px;padding:8px 0}.day{aspect-ratio:1;padding:0;position:relative;font-variant-numeric:tabular-nums}.day.selected{background:#eee;color:#111}.day.today{border-color:#82d8ac}.dot{position:absolute;bottom:5px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#82d8ac}.selected .dot{background:#32734e}.lesson{background:#111;border:1px solid #272727;border-radius:17px;padding:16px;margin:10px 0;animation:show .2s ease-out}.lesson-time{font-size:13px;color:#a3e6bf;margin-top:8px;font-variant-numeric:tabular-nums}.subject{font-size:17px;font-weight:650;margin:7px 0;overflow-wrap:anywhere}.room{color:#9fe0bb;font-weight:650;text-align:right}.empty{padding:24px 12px;color:#999;text-align:center;border:1px dashed #303030;border-radius:16px}.actions{margin-top:22px}#status{font-size:12px;color:#aaa;margin:12px 0}h2{font-size:19px;margin:0} @keyframes show{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <header><small>VTEK / РАСПИСАНИЕ</small><h1 id="groupTitle">1 КСК</h1><small>3 корпус · ПГФ</small><p><label for="group">Учебная группа</label></p><select id="group" aria-label="Учебная группа" style="width:100%;padding:12px;background:#171717;color:#fff;border:1px solid #333;border-radius:12px;font:inherit"></select></header>
 <div class="nav"><button id="prev" aria-label="Предыдущий месяц">‹</button><strong id="month"></strong><button id="next" aria-label="Следующий месяц">›</button></div>
@@ -21,6 +21,27 @@ byId('group').onchange=()=>{group=byId('group').value;try{localStorage.setItem('
 const key=(y,m,d)=>[String(d).padStart(2,'0'),String(m+1).padStart(2,'0'),String(y)].join('.');
 function make(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n;}
 function move(n){const date=new Date(year,month+n,1);year=date.getFullYear();month=date.getMonth();selected=key(year,month,1);render();}
+
+const bells=['08:15–09:50','10:00–11:35','12:20–13:55','14:05–15:40','15:50–17:25'];
+function lessonTime(l,date){
+ const s=String(l.subject||'');
+ const explicit=s.match(/^\s*(\d{1,2})[.:](\d{2})\s*(?:[-–—]\s*(\d{1,2})[.:](\d{2}))?(?=\s|$)/);
+ const valid=(h,m)=>Number(h)<24&&Number(m)<60;
+ if(explicit&&valid(explicit[1],explicit[2])){
+   const start=explicit[1].padStart(2,'0')+':'+explicit[2];
+   if(explicit[3]&&valid(explicit[3],explicit[4])){
+     const end=explicit[3].padStart(2,'0')+':'+explicit[4];
+     if(end>start)return start+'–'+end;
+   }
+   return 'С '+start+' · окончание уточнить';
+ }
+ if(/экзамен|практик|^\s*(УП|ПП)\s*\.?\s*\d/i.test(s))return 'Время уточнить по расписанию';
+ const [d,m,y]=date.split('.').map(Number);
+ if(new Date(Date.UTC(y,m-1,d)).getUTCDay()===1)return 'Время понедельника уточнить';
+ const t=bells[l.number-1];if(!t)return 'Время не указано';
+ return ['24.12.2026','25.12.2026'].includes(date)?t:t+' · типовые звонки';
+}
+
 function render(){
  byId('month').textContent=new Date(year,month,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
  const cal=byId('calendar');cal.replaceChildren();
@@ -35,7 +56,7 @@ function render(){
  byId('date').textContent=selected;const area=byId('lessons');area.replaceChildren();
  const lessons=data[selected];
  if(!Array.isArray(lessons)||!lessons.length){area.append(make('div','empty',!loaded?'Данные ещё не получены':Array.isArray(lessons)?'Нет занятий':'Расписание на эту дату не загружено'));return;}
- for(const l of lessons){if(!l||typeof l!=='object')continue;const card=make('article','lesson'),line=make('div','line');line.append(make('small','',String(l.number??'')+' пара'+(l.subgroup?' · подгруппа '+l.subgroup:'')),make('span','room',l.room?'Каб. '+l.room:'Кабинет не указан'));card.append(line,make('div','subject',l.subject||'Предмет не указан'));if(l.teacher)card.append(make('small','',l.teacher));area.append(card);}
+ for(const l of lessons){if(!l||typeof l!=='object')continue;const card=make('article','lesson'),line=make('div','line');line.append(make('small','',String(l.number??'')+' пара'+(l.subgroup?' · подгруппа '+l.subgroup:'')),make('span','room',l.room?'Каб. '+l.room:'Кабинет не указан'));card.append(line,make('div','lesson-time',lessonTime(l,selected)),make('div','subject',l.subject||'Предмет не указан'));if(l.teacher)card.append(make('small','',l.teacher));area.append(card);}
 }
 async function load(){if(byId('reload').disabled)return;byId('reload').disabled=true;byId('status').textContent='Загрузка…';try{const results=await Promise.allSettled(['data.json','groups.json'].map(async file=>{const r=await fetch('./'+file+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const obj=await r.json();if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error('format');return obj}));if(results[0].status==='fulfilled')legacy=results[0].value;if(results[1].status==='fulfilled')groups=results[1].value;loaded=loaded||results.some(r=>r.status==='fulfilled');applyGroup();byId('status').textContent=group==='1 КСК'?'Данные загружены · '+Object.keys(data).length+' дат. Источник: MAX.':'Источник: MAX · '+Object.keys(data).length+' дат. Возможны ошибки распознавания.';if(results.every(r=>r.status==='rejected'))throw Error('unavailable')}catch{byId('status').textContent=loaded?'Не удалось обновить. Показаны предыдущие данные.':'Файл расписания пока недоступен.'}finally{byId('reload').disabled=false;render();}}
 byId('prev').onclick=()=>move(-1);byId('next').onclick=()=>move(1);byId('today').onclick=()=>{year=year0;month=mon0-1;selected=today;render()};byId('reload').onclick=load;render();load();

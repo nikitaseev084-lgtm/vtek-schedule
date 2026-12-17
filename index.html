@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>VTEK · Расписание</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f5;font:15px system-ui,sans-serif}main{max-width:520px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom))}h1{font-size:36px;margin:6px 0;letter-spacing:-1.6px}small,.muted{color:#999}header{margin-bottom:26px}.nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}button{font:inherit;color:inherit;background:#171717;border:1px solid #252525;border-radius:12px;cursor:pointer;padding:12px;touch-action:manipulation;transition:transform .15s,background .15s}button:active{transform:scale(.94)}button:focus-visible{outline:2px solid #a3e6bf}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0 24px}.week{text-align:center;color:#888;font-size:12px;padding:8px 0}.day{aspect-ratio:1;padding:0;position:relative;font-variant-numeric:tabular-nums}.day.selected{background:#eee;color:#111}.day.today{border-color:#82d8ac}.dot{position:absolute;bottom:5px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#82d8ac}.selected .dot{background:#32734e}.lesson{background:#111;border:1px solid #272727;border-radius:17px;padding:16px;margin:10px 0;animation:show .2s ease-out}.subject{font-size:17px;font-weight:650;margin:7px 0;overflow-wrap:anywhere}.room{color:#9fe0bb;font-weight:650;text-align:right}.empty{padding:24px 12px;color:#999;text-align:center;border:1px dashed #303030;border-radius:16px}.actions{margin-top:22px}#status{font-size:12px;color:#aaa;margin:12px 0}h2{font-size:19px;margin:0} @keyframes show{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<header><small>VTEK / РАСПИСАНИЕ</small><h1>1 КСК</h1><small>3 корпус · ПГФ</small></header>
+<div class="nav"><button id="prev" aria-label="Предыдущий месяц">‹</button><strong id="month"></strong><button id="next" aria-label="Следующий месяц">›</button></div>
+<div class="calendar" id="calendar"></div><div class="line"><h2 id="date"></h2><button id="today">Сегодня</button></div><div id="lessons"></div><div class="actions"><button id="reload">Обновить</button><p id="status" role="status">Загрузка…</p></div></main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const fmt=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'});
+const today=fmt.format(new Date());
+const [day0,mon0,year0]=today.split('.').map(Number);
+let year=year0,month=mon0-1,selected=today,data={},loaded=false;
+const key=(y,m,d)=>[String(d).padStart(2,'0'),String(m+1).padStart(2,'0'),String(y)].join('.');
+function make(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n;}
+function move(n){const date=new Date(year,month+n,1);year=date.getFullYear();month=date.getMonth();selected=key(year,month,1);render();}
+function render(){
+ byId('month').textContent=new Date(year,month,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+ const cal=byId('calendar');cal.replaceChildren();
+ for(const w of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'])cal.append(make('div','week',w));
+ for(let i=0;i<(new Date(year,month,1).getDay()+6)%7;i++)cal.append(make('div'));
+ for(let d=1;d<=new Date(year,month+1,0).getDate();d++){
+  const k=key(year,month,d),b=make('button','day'+(k===selected?' selected':'')+(k===today?' today':''),d);
+  b.setAttribute('aria-label',k);b.setAttribute('aria-pressed',String(k===selected));
+  if(Array.isArray(data[k])&&data[k].length)b.append(make('span','dot'));
+  b.onclick=()=>{selected=k;render()};cal.append(b);
+ }
+ byId('date').textContent=selected;const area=byId('lessons');area.replaceChildren();
+ const lessons=data[selected];
+ if(!Array.isArray(lessons)||!lessons.length){area.append(make('div','empty',!loaded?'Данные ещё не получены':Array.isArray(lessons)?'Нет занятий':'Расписание на эту дату не загружено'));return;}
+ for(const l of lessons){if(!l||typeof l!=='object')continue;const card=make('article','lesson'),line=make('div','line');line.append(make('small','',String(l.number??'')+' пара'),make('span','room',l.room?'Каб. '+l.room:'Кабинет не указан'));card.append(line,make('div','subject',l.subject||'Предмет не указан'));if(l.teacher)card.append(make('small','',l.teacher));area.append(card);}
+}
+async function load(){byId('reload').disabled=true;byId('status').textContent='Загрузка…';try{const r=await fetch('./data.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const obj=await r.json();if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error('format');data=obj;loaded=true;byId('status').textContent='Данные загружены · '+Object.keys(data).length+' дат. Источник: MAX.';}catch{byId('status').textContent=loaded?'Не удалось обновить. Показаны предыдущие данные.':'Файл расписания пока недоступен.';}finally{byId('reload').disabled=false;render();}}
+byId('prev').onclick=()=>move(-1);byId('next').onclick=()=>move(1);byId('today').onclick=()=>{year=year0;month=mon0-1;selected=today;render()};byId('reload').onclick=load;render();load();
+</script></body></html>
